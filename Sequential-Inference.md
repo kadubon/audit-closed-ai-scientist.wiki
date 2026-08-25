@@ -1,60 +1,60 @@
-# 逐次推論と e 値
+# Sequential Inference and E-values
 
-## なぜ通常の p 値だけでは足りないのか
+## Why ordinary p-values are not enough here
 
-固定した時点で 1 回だけ検定する設計では、p 値の有意水準解釈に明確な前提があります。しかし自律エージェントは、データが 1 件増えるごとに成績を見て、たまたま `p < alpha` になった瞬間に停止できます。この optional stopping は、固定時点 p 値をそのまま繰り返し見ると偽陽性を増やします。
+A p-value has a clear interpretation in a fixed design with a fixed analysis time. An autonomous agent can instead inspect results after every additional observation and stop when `p < alpha`. This optional stopping increases false positives when a fixed-horizon p-value is repeatedly inspected without adjustment.
 
-このリポジトリの optional-stopping simulation は、peeking p 値、固定時点 p 値、逐次 e 値を比較します。結果は特定の乱数設定・モデル・サンプルサイズにおけるベンチマーク結果であり、全ての実験分野に共通する実測値ではありません。
+The repository's optional-stopping simulation compares peeking p-values, fixed-horizon p-values, and sequential e-values. Its values are benchmark results for specified random seeds, models, and sample sizes, not measurements that apply automatically to every scientific domain.
 
-## e 値の直感
+## Intuition for e-values
 
-e 値は、帰無仮説の下で期待値が高くならないように構成される非負の証拠量です。逐次 e-process `E_t` が有効なら、任意の停止時点を含めて概ね次の境界を使えます。
+An e-value is a nonnegative evidence quantity constructed so that its expectation is controlled under the null. When a sequential e-process `E_t` is valid, a boundary of the following form applies, including at data-dependent stopping times:
 
 ```text
 P_null(sup_t E_t >= 1 / alpha) <= alpha
 ```
 
-この実装では、有界化した improvement increment から複数のベッティング強度を混ぜる grid-mixture e-process を使います。概念的には、各強度 `lambda_j` の積過程を固定重み `pi_j` で混合します。
+The implementation uses a grid-mixture e-process based on bounded improvement increments. Conceptually, it forms product processes at several betting strengths `lambda_j` and mixes them with fixed nonnegative weights `pi_j`:
 
 ```text
 E_n^(lambda_j) = product_i (1 + lambda_j X_i)
 E_n = sum_j pi_j E_n^(lambda_j)
 ```
 
-ここで `X_i` は、あらかじめ宣言した有界範囲と帰無マージンに対して正規化した増分です。実装上はデータ準備時の clip bound が Genesis に残されます。
+Here, `X_i` is an increment normalized using a declared bound and null margin. The implementation records the clipping bound in Genesis.
 
-## 複数候補と alpha spending
+## Multiple candidates and alpha spending
 
-同じエポックに `m` 個の候補を試す場合、候補ごとの受理閾値は次です。
+For `m` candidates in the same epoch, the per-candidate acceptance threshold is:
 
 ```text
 e_j >= m / alpha_epoch
 ```
 
-この形は候補数を明示するため、候補を増やして最良値だけを報告する操作を難しくします。さらにエポックをまたぐとき、`AlphaSpendingSchedule` は幾何的な budget を配分します。
+This makes the number of candidates part of the decision rule, rather than allowing a system to increase its search volume and report only its best result. Across epochs, `AlphaSpendingSchedule` allocates the error budget geometrically:
 
 ```text
 alpha_t = alpha_total * (1 - decay) * decay^t
 ```
 
-このスケジュールでは全エポックの配分和が `alpha_total` を超えません。既定設定の `total_alpha=0.05`、`alpha_decay=0.5` は実装の既定値であり、普遍的な選択ではありません。変更するなら Genesis に固定し、判断と同時に監査可能にする必要があります。
+The allocations sum to no more than `alpha_total`. The default `total_alpha=0.05` and `alpha_decay=0.5` are implementation defaults, not universal choices. If they change, they must be fixed in Genesis and remain auditable with the decision.
 
-## 有効性に必要な前提
+## Conditions required for validity
 
-e 値は魔法の安全装置ではありません。少なくとも次が必要です。
+E-values are not a general safety mechanism. At minimum, validity depends on:
 
-- 帰無仮説に対する increment の条件付き期待値と有界性の設計が妥当であること。
-- 候補集合、データ役割、停止・評価 transcript が完全に記録されること。
-- 実装したスコアや simulator が、対象分野の科学的・測定学的妥当性を持つこと。
-- 物理世界のデータなら、デジタルな provenance だけでなく独立した測定・校正・不確実性評価があること。
+- A defensible construction of the increment's boundedness and conditional expectation under the null.
+- Complete records of candidate sets, data roles, stopping, and evaluation transcripts.
+- Scientific and measurement validity of the score and simulator for the intended domain.
+- For physical data, independent measurement, calibration, and uncertainty work in addition to digital provenance.
 
-したがって e 値の閾値通過は、「宣言された統計モデルの下でのプロトコル上の証拠」であって、真理や因果効果の自動証明ではありません。
+Crossing an e-value threshold is therefore protocol-level evidence under declared statistical assumptions. It is not an automatic proof of truth or causality.
 
-## 関連する実験
+## Related simulations
 
-- `simulations/optional_stopping.py`: peeking の較正ずれを比較する。
-- `simulations/p_hacking_simulation.py`: 多数仮説での min-p 選択を比較する。
-- `simulations/candidate_shopping.py`: 複数設計からの選択を比較する。
-- `simulations/power_curve.py`: 効果量に対する検出挙動を比較する。
+- `simulations/optional_stopping.py`: compares calibration under peeking.
+- `simulations/p_hacking_simulation.py`: compares min-p selection across many hypotheses.
+- `simulations/candidate_shopping.py`: compares selection across experiment designs.
+- `simulations/power_curve.py`: compares behavior across effect sizes.
 
-具体的な結果の読み方は [ベンチマークと結果](Benchmarks-and-Results) を参照してください。
+See [Benchmarks and Results](Benchmarks-and-Results) for how to interpret the reported values.

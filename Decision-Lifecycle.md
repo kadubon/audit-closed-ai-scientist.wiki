@@ -1,54 +1,54 @@
-# 判断ライフサイクル
+# Decision Lifecycle
 
-このページは、`AuditClosedScientist.evaluate_epoch` が 1 エポックで行うことを、監査の観点から追います。実装は [`audit_protocol/audit_closed_update.py`](https://github.com/kadubon/audit-closed-ai-scientist/blob/main/audit_protocol/audit_closed_update.py) にあります。
+This page follows the steps of one epoch in `AuditClosedScientist.evaluate_epoch`. The implementation is in [`audit_protocol/audit_closed_update.py`](https://github.com/kadubon/audit-closed-ai-scientist/blob/main/audit_protocol/audit_closed_update.py).
 
-## 1. Genesis を記録する
+## 1. Record Genesis
 
-`AuditClosedScientist` の初期化時に、総 alpha、減衰、e-process パラメータ、訓練分割、クリッピング境界を `genesis` イベントに書き込みます。この記録は、後段の受理計算で参照する設定の基準点です。
+When `AuditClosedScientist` is initialized, it appends a `genesis` event with the total alpha, decay, e-process parameters, training fraction, and clipping bound. This event is the configuration reference for all later acceptance calculations.
 
-## 2. 候補集合を評価前にコミットする
+## 2. Commit the candidate set before evaluation
 
-エポック番号、候補名、候補数、データ digest を `candidate_commitment` として書き込みます。候補数は後段の閾値に使われるため、結果を見た後で候補を追加・削除すると整合性が壊れます。
+The implementation records the epoch number, candidate names, candidate count, and data digest as a `candidate_commitment`. Candidate count is part of the later threshold calculation, so adding or removing candidates after seeing results breaks the transcript contract.
 
-## 3. 候補を評価して transcript を残す
+## 3. Evaluate candidates and retain transcripts
 
-各候補について、準備済みの bounded increment stream から grid-mixture e-test を実行します。ログに残す代表的な項目は次です。
+For every candidate, the implementation constructs a bounded increment stream and runs a grid-mixture e-test. The logged record includes:
 
-- `final_e_value`: 最終 e 値
-- `crossed_threshold` と `stopping_time`: 逐次閾値に達したか、その時点はいつか
-- `mean_improvement` と `mean_increment`: スコア要約
-- `alpha_epoch` と `batch_threshold`: その評価で使用した監査対象の閾値情報
+- `final_e_value`: the final e-value
+- `crossed_threshold` and `stopping_time`: whether and when the sequential threshold was crossed
+- `mean_improvement` and `mean_increment`: score summaries
+- `alpha_epoch` and `batch_threshold`: the auditable threshold information for that evaluation
 
-評価時に早期停止しても、e-process の条件が満たされていれば停止規則を事前に固定する必要はありません。ただし、increment の有界性、帰無仮説に対する条件付き期待値、ログ完全性などの前提は残ります。
+An e-process can permit early stopping when its conditions hold. The required assumptions remain: bounded increments, the appropriate conditional-expectation condition under the null, and complete logging.
 
-## 4. 公開ログから判断を再計算する
+## 4. Recompute the decision from the public log
 
-`acceptance_from_public_log` は、入力ログだけから以下を検査・計算します。
+`acceptance_from_public_log` uses only the input log to:
 
-1. ハッシュ鎖の連結と各 entry hash を再計算する。
-2. Genesis の設定を読み、外部から渡された設定と一致するか確認する。
-3. 当該エポックに候補コミットメントが 1 個だけ存在するか確認する。
-4. 各コミット済み候補がちょうど 1 回評価されたか確認する。
-5. alpha schedule と `m / alpha_epoch` を再計算する。
-6. 最大 e 値を候補数補正済み閾値と比較する。
+1. Recompute every entry hash and verify the hash chain.
+2. Read the Genesis parameters and reject mismatched caller-supplied values.
+3. Confirm that exactly one commitment exists for the epoch.
+4. Confirm that every committed candidate is evaluated exactly once.
+5. Recompute the alpha schedule and `m / alpha_epoch`.
+6. Compare the largest e-value with the multiplicity-adjusted threshold.
 
-条件を満たさないログは「弱い証拠」ではなく、判断不能な不正 transcript として例外になります。これは監査経路を都合よく欠落させる攻撃を防ぐためです。
+An incomplete transcript is not merely weak evidence. It is an invalid decision path and raises an error, preventing an audit-relevant omission from becoming favorable.
 
-## 5. 決定をログへ追記する
+## 5. Append the decision
 
-成功した再計算結果を `epoch_decision` として記録します。出力には、`accepted`、勝者候補、勝者 e 値、候補数、評価数、`alpha_epoch`、閾値が含まれます。
+The recomputed result is logged as `epoch_decision`. It includes `accepted`, the winning candidate, its e-value, candidate and evaluation counts, `alpha_epoch`, and the threshold.
 
-## 6. 再生する
+## 6. Replay
 
-`replay_epoch` はログから同じ判断を再計算し、記録済みの決定と一致するかを返します。ここでの一致は「ログに表現された判断が再現可能」という意味であり、実験が物理的に正しかった、または仮説が真であることを意味しません。
+`replay_epoch` recomputes the decision from the log and compares it with the stored decision. Agreement means that the decision expressed by the log is reproducible. It does not establish that the experiment was physically correct or that the hypothesis is true.
 
-## 監査者用チェックリスト
+## Auditor checklist
 
-- [ ] 実行前の Genesis と profile/config hash が保存されている。
-- [ ] 候補集合は評価前にコミットされている。
-- [ ] すべての評価に候補 ID、alpha、閾値、e 値がある。
-- [ ] ハッシュ鎖と checkpoint が検証されている。
-- [ ] 最終判断はログから再計算できる。
-- [ ] checkpoint が独立した証人へ anchor されている（本番運用の場合）。
+- [ ] The Genesis record and the profile/configuration hash are preserved.
+- [ ] The candidate set was committed before evaluation.
+- [ ] Each evaluation records a candidate ID, alpha, threshold, and e-value.
+- [ ] The hash chain and checkpoints have been verified.
+- [ ] The final decision can be replayed from the log.
+- [ ] In production, checkpoints are anchored through an independent witness.
 
-より広い失敗モードとの対応は [失敗モードと対策](Failure-Modes-and-Controls) を参照してください。
+For the corresponding threat model, see [Failure Modes and Controls](Failure-Modes-and-Controls).

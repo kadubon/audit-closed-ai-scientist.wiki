@@ -1,58 +1,58 @@
-# 中心モデル
+# Core Model
 
-## 監査閉包とは
+## What audit closure means
 
-原著論文でいう audit-closed な更新規則は、時点 `t` の採択を公開ログの接頭辞だけで決められる規則です。
+In the protocol paper, an update rule is audit-closed when acceptance at time `t` can be determined solely from the public log prefix:
 
 ```text
 Accept_t = f(Log_0:t)
 ```
 
-`f` は決定論的です。検証者が同じログ、同じ Genesis 設定、同じ規則を得れば、同じ `accepted`、勝者候補、閾値を再計算できなければなりません。
+The function `f` is deterministic. Given the same log, Genesis configuration, and rule, an independent verifier must be able to recompute the same `accepted` value, winning candidate, and threshold.
 
-この条件は「ログに書かれた情報が正しい」ことを自動的には保証しません。保証するのは、受理規則が**記録されていない情報に依存しない**こと、および記録の改変や欠落を検出して失敗扱いにできることです。
+This condition does not automatically establish that the information in the log is true. It establishes that the acceptance rule does not depend on unrecorded information, and that changes or omissions in the record can be detected and treated as failures.
 
-## 構成要素
+## Components
 
 ### Genesis
 
-実行の最初に固定する設定です。この実装では総有意水準、alpha spending の減衰、e-process の混合パラメータ、訓練分割、クリッピング境界などをログへ記録します。後から別の `alpha` を渡して受理規則を有利に書き換えることは許しません。
+Genesis fixes the configuration at the beginning of a run. In this implementation, it records the total significance budget, alpha-spending decay, e-process mixture parameters, training split, and clipping bound. A caller cannot later supply a more favorable `alpha` without violating the recorded configuration.
 
-### 透明性ログ
+### Transparency log
 
-[`TransparencyLog`](https://github.com/kadubon/audit-closed-ai-scientist/blob/main/audit_protocol/transparency_log.py) はイベントをハッシュ鎖で連結し、Merkle root の checkpoint を作ります。各エントリは前のハッシュと正準化 JSON を含むため、途中の payload、順序、前ハッシュを変えると整合性検査に失敗します。
+[`TransparencyLog`](https://github.com/kadubon/audit-closed-ai-scientist/blob/main/audit_protocol/transparency_log.py) links events with a hash chain and produces Merkle-root checkpoints. Each entry includes its predecessor hash and canonical JSON material, so changing a payload, ordering, or predecessor hash breaks integrity verification.
 
-ローカルなハッシュ鎖だけでは、攻撃者がログと checkpoint の両方を置換した場合に十分ではありません。実運用では独立した証人チャネル、署名、変更不能な外部ストレージへの anchoring が必要です。
+A local hash chain is not sufficient if an attacker can rewrite both the log and every checkpoint. Production use requires anchoring checkpoints in independent witness channels, signed releases, or immutable external storage.
 
-### 候補コミットメント
+### Candidate commitment
 
-`candidate_commitment` は、エポック内で評価する候補 ID の集合を結果を見る前に記録します。ここで候補を固定しなければ、候補 shopping や多重比較の範囲が見えません。
+`candidate_commitment` records the candidate identifiers before outcomes are consumed. Without this step, candidate shopping and the true multiplicity of the search remain hidden.
 
-### データ役割の分離
+### Separation of data roles
 
-論文は、fit、評価、保守的受理、進歩、novelty、garbling のデータ役割を分けます。目的は、同じデータをモデル適合・候補選択・最終評価に再利用して証拠を水増しする leakage を防ぐことです。リポジトリのコアベンチマークはこの原則を、候補のコミットメント、評価ストリーム、ログされたデータ digest として扱います。
+The paper separates data for fitting, evaluation, conservative acceptance, progress, novelty, and garbling. The purpose is to prevent evidence leakage from repeatedly reusing data for model fitting, candidate selection, and final evaluation. The core benchmark represents this principle through committed candidates, evaluation streams, and logged data digests.
 
-### e 値と受理規則
+### E-values and the acceptance rule
 
-候補ごとの逐次 e 値を計算し、エポックの候補数を `m`、当該エポックに配分された alpha を `alpha_epoch` とすると、実装の基本規則は次です。
+The implementation computes a sequential e-value for each candidate. For `m` candidates in an epoch and an epoch-level alpha allocation `alpha_epoch`, its core rule is:
 
 ```text
 accept iff max_e_value >= m / alpha_epoch
 ```
 
-候補数を閾値に反映させることで、同一バッチ内の多重候補に対する依存に頑健な familywise control を意図します。条件と限界は [逐次推論と e 値](Sequential-Inference) で説明します。
+Making the candidate count explicit is intended to provide dependence-robust familywise control within the batch. The conditions and limitations are discussed in [Sequential Inference and E-values](Sequential-Inference).
 
-## fail-closed と fail-soft
+## Fail closed and fail soft
 
-重要な監査失敗は、便利さよりも誤採択防止を優先して拒否します。このリポジトリでは、例えば次を fail-closed で扱います。
+Critical audit failures prioritize preventing false acceptance over availability. The core implementation fails closed, for example, when:
 
-- Genesis がない、またはハッシュ鎖が壊れている
-- 候補コミットメントがない、重複している、または候補名が重複している
-- 未コミット候補の評価、同一候補の重複評価、必要な評価の欠落
-- 評価 transcript の `alpha_epoch` や `batch_threshold` が Genesis から再計算した値と一致しない
+- Genesis is missing or the hash chain is invalid.
+- A candidate commitment is absent, duplicated, or contains duplicate names.
+- An evaluation names an uncommitted candidate, is duplicated, or is missing.
+- `alpha_epoch` or `batch_threshold` does not match the value recomputed from Genesis.
 
-論文は、致命的ではない witness の失敗を中立的な証拠寄与として別途監査する fail-soft の考え方も示します。ただし、非致命的扱いが受理確率を上げてはなりません。
+The paper also describes a fail-soft approach for non-critical witness failures: they may be recorded as neutral evidence contributions, but they must never increase the chance of acceptance.
 
-## 次の段階
+## Next step
 
-このモデルが、実際にどの順番でログへ記録され、どう再生されるかは [判断ライフサイクル](Decision-Lifecycle) を参照してください。
+For the event order and replay process, continue to [Decision Lifecycle](Decision-Lifecycle).

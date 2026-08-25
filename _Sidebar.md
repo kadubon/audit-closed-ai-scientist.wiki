@@ -1,23 +1,23 @@
-### はじめに
+### Start here
 
-- [ホーム](Home)
-- [はじめに](Getting-Started)
-- [中心モデル](Core-Model)
-- [判断ライフサイクル](Decision-Lifecycle)
+- [Home](Home)
+- [Getting Started](Getting-Started)
+- [Core Model](Core-Model)
+- [Decision Lifecycle](Decision-Lifecycle)
 
-### 科学的・統計的な基礎
+### Scientific and statistical foundations
 
-- [逐次推論と e 値](Sequential-Inference)
-- [失敗モードと対策](Failure-Modes-and-Controls)
-- [物理計測・ドリフト保護](Physical-and-Drift-Safeguards)
+- [Sequential Inference and E-values](Sequential-Inference)
+- [Failure Modes and Controls](Failure-Modes-and-Controls)
+- [Physical Measurement and Drift Safeguards](Physical-and-Drift-Safeguards)
 
-### 実装と評価
+### Implementation and evaluation
 
-- [実装と統合](Implementation-and-Integration)
-- [ベンチマークと結果](Benchmarks-and-Results)
-- [再現性と適用範囲](Scope-and-Reproducibility)
+- [Implementation and Integration](Implementation-and-Integration)
+- [Benchmarks and Results](Benchmarks-and-Results)
+- [Scope and Reproducibility](Scope-and-Reproducibility)
 
-### 参照
+### Reference
 
-- [用語集](Glossary)
-- [参考文献とトレーサビリティ](References)
+- [Glossary](Glossary)
+- [References and Traceability](References)

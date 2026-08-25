@@ -1,32 +1,32 @@
-# 失敗モードと対策
+# Failure Modes and Controls
 
-自律研究システムでは、仮説生成、実験選択、統計判断が適応的に結び付くため、通常の一回限りの解析よりも多くの失敗経路があります。このベンチマークは、代表的な失敗モードを明示し、単に「精度が高いか」ではなく「どの条件で誤採択が起きるか」を測ります。
+Autonomous research systems combine hypothesis generation, experiment selection, and statistical decisions adaptively. They therefore have more ways to fail than a one-time analysis. This benchmark asks not only whether a system is accurate, but also under which conditions it can make false acceptances.
 
-| 失敗モード | 何が起きるか | ベンチマーク上の主な対策 | 対応する実装 |
+| Failure mode | What goes wrong | Main benchmark control | Relevant implementation |
 | --- | --- | --- | --- |
-| Optional stopping / peeking | 有意になるまで途中結果を見続ける | always-valid e-process | `simulations/optional_stopping.py` |
-| 多数仮説・p-hacking | 大量候補の最小 p 値だけを報告する | 候補集合の固定、e 値ベースの制御 | `simulations/p_hacking_simulation.py` |
-| Candidate shopping | 多数の設計から成功例だけを選ぶ | 評価前コミット、候補数補正閾値 | `simulations/candidate_shopping.py` |
-| データ役割 leakage | 同じデータを fit・選択・評価に反復使用する | 役割別データ partition と digest | `audit_protocol/audit_closed_update.py` |
-| 非再生可能な判断 | 隠れた試行や乱数が受理に影響する | 公開ログ、決定論的 replay | `audit_protocol/transparency_log.py` |
-| 改ざん・未記録の候補 | payload、候補、alpha を後から書き換える | ハッシュ鎖、Merkle checkpoint、fail-closed 検査 | `tests/test_security_audit_protocol.py` |
-| 敵対的な提出・候補 spam | 偽データや大量候補で選択を誘導する | integrity gate、commitment、再生検査 | `simulations/adversarial_agents.py` |
-| センチネルの曖昧性 | sensor aging と sentinel aging を取り違える | primary/secondary sentinel の分岐 | `simulations/sentinel_hierarchy.py` |
-| 全体 quarantine による停止 | 一部のドリフトで全サブグラフを止める | closed-testing 型の局所化 | `simulations/drift_localization_simulation.py` |
+| Optional stopping / peeking | The agent monitors results until significance appears | Always-valid e-process | `simulations/optional_stopping.py` |
+| Many hypotheses / p-hacking | The smallest p-value among many hypotheses is reported | Fixed candidate set and e-value-based control | `simulations/p_hacking_simulation.py` |
+| Candidate shopping | Only successful experiment designs are retained | Pre-evaluation commitment and candidate-count threshold | `simulations/candidate_shopping.py` |
+| Data-role leakage | The same data are reused for fitting, selection, and evaluation | Data-role partitions and digests | `audit_protocol/audit_closed_update.py` |
+| Non-replayable decisions | Hidden trials or randomness affect acceptance | Public log and deterministic replay | `audit_protocol/transparency_log.py` |
+| Tampering or unlogged candidates | Payloads, candidates, or alpha values are rewritten later | Hash chain, Merkle checkpoints, and fail-closed checks | `tests/test_security_audit_protocol.py` |
+| Adversarial submissions or candidate spam | Fabricated data or many candidates manipulate selection | Integrity gate, commitment, and replay checks | `simulations/adversarial_agents.py` |
+| Sentinel ambiguity | Sensor aging is confused with sentinel aging | Primary/secondary sentinel branches | `simulations/sentinel_hierarchy.py` |
+| Global-quarantine paralysis | A local drift signal freezes every subgraph | Closed-testing-style localization | `simulations/drift_localization_simulation.py` |
 
-## fail-closed が重要な理由
+## Why failing closed matters
 
-監査の欠落を「少し弱い証拠」と扱うと、攻撃者や不具合が最も不利な記録だけを消す余地が生まれます。そこでコア実装は、候補の重複・欠落、未コミット評価、Genesis と一致しない alpha、ハッシュ鎖不整合を受理可能な状態に変換せず、例外として拒否します。
+If a missing audit record is treated as merely weak evidence, an attacker or fault can remove exactly the most unfavorable records. The core implementation therefore does not turn duplicate or missing candidates, uncommitted evaluations, Genesis-mismatched alpha values, or hash-chain failures into acceptable evidence. It treats them as invalid transcripts.
 
-これは可用性とのトレードオフです。厳格にしすぎると有用な更新まで止まり得ます。原著論文はこの問題を two-tier acceptance、非致命的 witness の中立化、局所的なドリフト除外などで扱いますが、本リポジトリでの検証は限定された benchmark abstraction です。
+This is an availability trade-off. An overly strict conjunction of gates can block useful work. The protocol paper addresses the trade-off through two-tier acceptance, neutral treatment of non-critical witness failures, and local drift exemptions, but the repository evaluates these ideas only as limited benchmark abstractions.
 
-## 脅威モデル外のもの
+## What remains outside the threat model of this code
 
-次は、このコードだけでは解決しません。
+The code alone does not resolve:
 
-- 実験データが実際に物理世界から正しく取得されたこと
-- ログと全ての checkpoint を同時に書き換えられる強い攻撃者
-- 未モデル化の交絡、測定バイアス、分布外での科学的妥当性
-- 悪意ある多数エージェントの Byzantine 集約
+- Whether experimental records were correctly obtained from the physical world.
+- An attacker able to rewrite both every log entry and every checkpoint artifact.
+- Unmodeled confounding, measurement bias, or scientific validity outside the simulation distribution.
+- Byzantine aggregation of evidence from many malicious agents.
 
-このような限界は「失敗」ではなく、結論に必要な追加の信頼仮定です。物理境界とドリフト管理については [物理計測・ドリフト保護](Physical-and-Drift-Safeguards) を参照してください。
+These are not incidental omissions; they are additional assumptions needed for stronger claims. For physical boundaries and drift management, see [Physical Measurement and Drift Safeguards](Physical-and-Drift-Safeguards).

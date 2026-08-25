@@ -1,14 +1,14 @@
-# はじめに
+# Getting Started
 
-## 一文で言うと
+## In one sentence
 
-`audit-closed-ai-scientist` は、AI scientist が適応的に仮説や実験条件を探索するとき、発見の「採択」が統計的に破綻していないか、また後から第三者が同じ判断を再現できるかを評価するための Python ベンチマークです。
+`audit-closed-ai-scientist` is a Python benchmark for testing whether an AI-scientist pipeline remains statistically reliable and externally replayable when it adaptively searches over hypotheses and experiments.
 
-性能の高い仮説生成器を作ること自体が目的ではありません。重要なのは、候補を大量に試す、途中で有意になったら止める、都合のよい結果だけを報告する、といった操作が見かけの発見を増やす状況で、判断過程を検査可能に保てるかです。
+It is not primarily a system for building a stronger hypothesis generator. Its focus is whether the decision process stays inspectable when an agent can try many candidates, stop when a result looks significant, or report only favorable outcomes.
 
-## まず試す
+## Run the benchmark
 
-リポジトリを取得してから、短時間の smoke check には `quick`、報告用の標準実行には `standard` を使います。
+After cloning the repository, use `quick` for a short smoke check and `standard` for the reporting-oriented run.
 
 ```bash
 git clone https://github.com/kadubon/audit-closed-ai-scientist
@@ -17,36 +17,36 @@ python -m pip install -r requirements.txt
 python run_all_experiments.py --profile quick
 ```
 
-標準プロファイルは次のとおりです。
+For the standard profile:
 
 ```bash
 python run_all_experiments.py --profile standard
 ```
 
-主要な出力は `results/experiment_results.json` です。数値の要約は `result_summary.md`、図の再生成は `regenerate_figures.py`、テストは `python -m unittest discover -s tests -p "test_*.py"` で行います。詳細は [再現性と適用範囲](Scope-and-Reproducibility) を参照してください。
+The primary output is `results/experiment_results.json`. `result_summary.md` provides a conservative summary, `regenerate_figures.py` regenerates figures, and `python -m unittest discover -s tests -p "test_*.py"` runs the test suite. See [Scope and Reproducibility](Scope-and-Reproducibility) for details.
 
-## 出力を読むときの三つの質問
+## Three questions to ask of every result
 
-1. **候補は評価前に固定されたか。**
-   候補集合を評価後に選べるなら、よい結果だけを残せます。監査閉包では `candidate_commitment` を先に記録します。
-2. **停止規則は逐次検定として妥当か。**
-   通常の固定時点 p 値を途中で繰り返し見ると、名目水準より偽陽性が増えます。ここでは always-valid な e-process を用います。
-3. **判断をログから再計算できるか。**
-   最終の `accepted` が隠れたメモリ、非公開の試行、未記録の乱数に依存していないかを、ログの完全性検査と `replay_epoch` で確かめます。
+1. **Was the candidate set fixed before outcomes were evaluated?**
+   If not, an agent can retain only favorable candidates. Audit closure records `candidate_commitment` first.
+2. **Is the stopping rule valid for sequential monitoring?**
+   Repeatedly inspecting an ordinary fixed-horizon p-value increases false positives. This benchmark uses always-valid e-processes.
+3. **Can the decision be recomputed from the log?**
+   The log-integrity checks and `replay_epoch` test whether `accepted` depends on hidden memory, private trials, or unlogged randomness.
 
-## 重要な区別
+## A necessary distinction
 
-| 用語 | 意味 |
+| Term | Meaning here |
 | --- | --- |
-| 候補 | まだ採択されていない仮説・モデル・実験設計 |
-| 証拠 | 候補を評価した統計量や e 値の記録 |
-| 受理 | 宣言済みの規則の下で閾値を通過した、というプロトコル上の判定 |
-| 真理 | 現実世界で仮説が正しいこと。受理からは直接導けない |
+| Candidate | A hypothesis, model, or experimental design not yet accepted |
+| Evidence | Recorded statistics and e-values used to evaluate a candidate |
+| Acceptance | A protocol-level decision that passes a declared rule |
+| Truth | Whether a hypothesis is correct in the world; it does not follow directly from acceptance |
 
-このプロジェクトは三番目を厳密にするためのものです。したがって `accepted=True` は、物理的な真実、再現の保証、または無条件の実験実行許可を意味しません。
+This project makes the third row more rigorous. Therefore, `accepted=True` does not mean physical truth, guaranteed replication, or unrestricted permission to execute an experiment.
 
-## 次に読むページ
+## Continue with
 
-- 判断の構成要素を知る: [中心モデル](Core-Model)
-- 具体的なログ順序を知る: [判断ライフサイクル](Decision-Lifecycle)
-- 統計的な理由を知る: [逐次推論と e 値](Sequential-Inference)
+- The components of the model: [Core Model](Core-Model)
+- The concrete event sequence: [Decision Lifecycle](Decision-Lifecycle)
+- The statistical rationale: [Sequential Inference and E-values](Sequential-Inference)

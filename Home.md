@@ -1,61 +1,61 @@
 # Audit-Closed AI Scientist
 
-**自律的に研究を進める AI が、なぜ・どのように科学的な更新を行ったかを、第三者が後から検査できるようにするためのベンチマークとプロトコルです。**
+**A benchmark and protocol for making the scientific-update decisions of autonomous research systems inspectable after the fact.**
 
-このプロジェクトの中心となる考え方は、採択判断を AI の隠れた内部状態ではなく、公開されたログの決定論的な関数に限定することです。
+The central idea is to restrict an acceptance decision to a deterministic function of a public log, rather than to an AI system's hidden internal state.
 
 ```text
 Accept_t = f(Log_0:t)
 ```
 
-ここで `Log_0:t` は時点 `t` までの透明性ログ、`f` は誰でも再実行できる決定規則です。この制約により、候補の後出し選択、停止規則の隠蔽、未記録のデータ変換を、少なくともプロトコル上は受理経路から排除します。
+Here, `Log_0:t` is the transparency-log prefix through time `t`, and `f` is a rule that any verifier can replay. This constraint is intended to keep post-hoc candidate selection, undisclosed stopping rules, and unlogged data transformations out of the acceptance path.
 
-## これは何で、何ではないか
+## What this project is - and is not
 
-| このプロジェクトが扱うこと | 扱わないこと |
+| This project addresses | This project does not establish |
 | --- | --- |
-| 適応的な探索下での統計的な妥当性、再実行可能性、改ざん検知を比較するベンチマーク | AI が真の科学法則を自動発見することの証明 |
-| 逐次 e 値、候補集合の事前コミット、失敗時の fail-closed 判定 | 全ての物理計測・ハードウェア信頼連鎖を備えた本番ラボ基盤 |
-| センチネル階層、ドリフト局所化、証明書検査の**ベンチマーク抽象化** | 論文の全ての多エージェント・物理運用層の完全実装 |
+| A benchmark for statistical validity, replayability, and tamper detection under adaptive search | That an AI system automatically discovers true scientific laws |
+| Sequential e-values, pre-evaluation candidate commitments, and fail-closed decisions | A production self-driving-lab platform with a complete physical trust chain |
+| **Benchmark abstractions** of sentinel hierarchies, drift localization, and certificate validation | A complete implementation of every physical and multi-agent layer proposed in the paper |
 
-論文はより広い自律科学ガバナンスを提案します。一方、このリポジトリはそのうち、逐次推論、監査閉包、改ざん耐性、再現性を実験的に評価できる部分を実装しています。実装範囲は必ず [再現性と適用範囲](Scope-and-Reproducibility) で確認してください。
+The paper proposes a broader governance protocol for autonomous science. This repository implements the parts that can be benchmarked for sequential inference, audit closure, tamper resistance, and reproducibility. Always consult [Scope and Reproducibility](Scope-and-Reproducibility) before extending the results beyond that implementation scope.
 
-## 最初に読む順番
+## Suggested reading order
 
-1. [はじめに](Getting-Started) - 5 分で目的、実行方法、出力の読み方を把握する。
-2. [中心モデル](Core-Model) - 透明性ログ、候補コミット、証拠、受理を区別する。
-3. [判断ライフサイクル](Decision-Lifecycle) - 1 エポックがどのログイベントで構成されるかを見る。
-4. [逐次推論と e 値](Sequential-Inference) - optional stopping と多重候補にどう対処するかを理解する。
-5. [失敗モードと対策](Failure-Modes-and-Controls) - ベンチマークが何をストレステストするかを確認する。
+1. [Getting Started](Getting-Started) - Understand the purpose, run the benchmark, and read its outputs.
+2. [Core Model](Core-Model) - Separate logs, commitments, evidence, and acceptance decisions.
+3. [Decision Lifecycle](Decision-Lifecycle) - Follow the logged events in one evaluation epoch.
+4. [Sequential Inference and E-values](Sequential-Inference) - See how optional stopping and many candidates are controlled.
+5. [Failure Modes and Controls](Failure-Modes-and-Controls) - See what the benchmark stress-tests.
 
-## 1 エポックの全体像
+## One epoch at a glance
 
 ```text
-Genesis（設定の固定）
+Genesis: fix the configuration
         |
-候補集合をコミット
+Commit the candidate set
         |
-データ役割を分離して候補を評価
+Separate data roles and evaluate candidates
         |
-e 値・閾値・評価記録をログへ追加
+Append e-values, thresholds, and evaluation records to the log
         |
-ログ整合性と完全性を fail-closed で検査
+Fail closed on incomplete or inconsistent transcripts
         |
-Accept_t = f(Log_0:t) を再計算
+Recompute Accept_t = f(Log_0:t)
         |
-受理 / 非受理 と再生可能な監査記録
+Accepted or not accepted, with a replayable audit trail
 ```
 
-このフローは「研究仮説が真である」と判定するものではありません。宣言された仮定、データ役割、候補集合、統計的な閾値の下で、**どの更新が許されるか**を監査可能にするものです。
+This flow does not decide that a hypothesis is true. It makes explicit which update is permitted under declared assumptions, data roles, candidate sets, and statistical thresholds.
 
-## 利用者別の入口
+## Entry points by audience
 
-- 自律研究エージェントを作る方: [実装と統合](Implementation-and-Integration)
-- 統計的な根拠を確認したい方: [逐次推論と e 値](Sequential-Inference)
-- self-driving lab の安全境界を知りたい方: [物理計測・ドリフト保護](Physical-and-Drift-Safeguards)
-- ベンチマーク数値を読みたい方: [ベンチマークと結果](Benchmarks-and-Results)
-- 用語に迷った方: [用語集](Glossary)
+- Building autonomous research agents: [Implementation and Integration](Implementation-and-Integration)
+- Reviewing the statistical rationale: [Sequential Inference and E-values](Sequential-Inference)
+- Reviewing self-driving-lab safety boundaries: [Physical Measurement and Drift Safeguards](Physical-and-Drift-Safeguards)
+- Reading benchmark numbers: [Benchmarks and Results](Benchmarks-and-Results)
+- Looking up a term: [Glossary](Glossary)
 
-## 根拠資料
+## Evidence base
 
-説明は、原著論文 *Audit-Closed AI Scientist Protocol* と、対応する公開実装・テスト・再現実験に基づいています。各ページで、提案理論とリポジトリ上の実装範囲を分けて記述しています。出典と対応表は [参考文献とトレーサビリティ](References) にあります。
+This wiki is based on the primary protocol paper and on the public implementation, tests, and reproducibility artifacts. Each page distinguishes the theory proposed in the paper from the functionality implemented in this repository. See [References and Traceability](References) for the source map.

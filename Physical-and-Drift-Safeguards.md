@@ -1,49 +1,49 @@
-# 物理計測・ドリフト保護
+# Physical Measurement and Drift Safeguards
 
-## 論文の位置付け
+## The paper's position
 
-原著論文は、デジタル署名付きの記録だけでは物理世界の正しさを証明しないと明示します。attestation は device ID、firmware、校正、protocol、nonce、payload digest、署名などの**デジタル provenance** を結びますが、センサーが正しい物理量を測ったこと自体は別の仮定です。
+The protocol paper explicitly states that a digitally signed record does not prove physical truth. Attestation can bind device identity, firmware, calibration, protocol, nonce, payload digest, and a signature into **digital provenance**, but it does not by itself prove that a sensor measured the correct physical quantity.
 
-そのため論文は、多センサーの物理整合 witness、primary/secondary sentinel、校正遷移、ドリフト mode、外生的な root-memory decay を提案します。
+The paper therefore proposes multi-sensor physical-coherence witnesses, primary and secondary sentinels, auditable calibration transitions, drift modes, and exogenous-only root-memory decay.
 
-## このリポジトリで実装していること
+## What this repository implements
 
-### センチネル階層の分岐
+### Hierarchical sentinel branches
 
-[`evaluate_hierarchical_sentinels`](https://github.com/kadubon/audit-closed-ai-scientist/blob/main/audit_protocol/physical_sentinels.py) は、spoof score、primary / secondary sentinel の health score、sensor residual、両 sentinel の差を受け、次のような監査分岐を返すベンチマーク抽象化です。
+[`evaluate_hierarchical_sentinels`](https://github.com/kadubon/audit-closed-ai-scientist/blob/main/audit_protocol/physical_sentinels.py) takes a spoof score, primary and secondary sentinel health scores, a sensor residual, and a discrepancy between sentinels. It returns a benchmark-level audit branch:
 
-- `spoofing`: 即時 reject / escalation。sensor の再校正は許可しない。
-- `sentinel_maintenance`: primary 側の異常では sensor 再校正を凍結し、sentinel 保守へ進む。
-- `aging`: primary が健全で sensor 側の drift が示される場合のみ再校正候補とする。
-- `quarantine_review`: sensor と sentinel の異常が混在するときは、独立 holdout を取り直して再検査する。
-- `healthy`: 校正変更を行わない。
+- `spoofing`: reject and escalate; do not recalibrate the sensor.
+- `sentinel_maintenance`: when the primary sentinel is unhealthy, freeze sensor recalibration and enter maintenance.
+- `aging`: only when the primary is healthy and sensor-side drift is indicated, allow recalibration as a candidate action.
+- `quarantine_review`: when sensor and sentinel signals are mixed, collect a disjoint holdout and retest.
+- `healthy`: make no calibration change.
 
-重要なのは、sensor と基準器のどちらが劣化したかを単一の signal から断定しないことです。実装のスコアや閾値は simulation 用の contract であり、実ラボの校正基準そのものではありません。
+The point is to avoid inferring from a single signal whether the sensor or its reference has degraded. The scores and thresholds in this code are simulation contracts, not calibration standards for a real laboratory.
 
-### ドリフトの局所化
+### Drift localization
 
-[`localize_drift_mode`](https://github.com/kadubon/audit-closed-ai-scientist/blob/main/audit_protocol/drift_localization.py) は、まず global e-value が `1 / alpha_drift` を超えたかで drift mode を開始します。開始後は、各 subgraph の local e-value に対して closed-testing 型の判定を行います。
+[`localize_drift_mode`](https://github.com/kadubon/audit-closed-ai-scientist/blob/main/audit_protocol/drift_localization.py) first enters drift mode when the global e-value reaches `1 / alpha_drift`. It then applies closed-testing-style reasoning to local e-values for subgraphs:
 
-- ドリフトが棄却された subgraph は quarantine 対象。
-- 棄却されなかった subgraph は exemption 候補。
-- 小規模なら交差仮説を列挙して closed testing を行い、大規模なら依存に頑健な Bonferroni fallback を使う。
+- A subgraph whose no-drift hypothesis is rejected becomes a quarantine target.
+- A subgraph not rejected becomes an exemption candidate.
+- For small systems, the code enumerates intersection hypotheses for closed testing; for larger systems, it uses a dependence-robust Bonferroni fallback.
 
-全体 freeze と比べ、影響のない領域を不用意に停止させないことが目的です。ただし、局所化の検出力・誤隔離率は、local e-value を構成する測定モデルに依存します。
+The goal is to avoid stopping unaffected components merely because a global alarm has fired. Detection power and false-isolation behavior still depend on how the local e-values and measurement model are constructed.
 
-### 証明書の最小スキーマ
+### Minimal certificate schema
 
-[`certificate_schema.py`](https://github.com/kadubon/audit-closed-ai-scientist/blob/main/audit_protocol/certificate_schema.py) は、Genesis、候補集合、interface、provenance、データ digest、coherence / safety / integrity / physical / progress / drift / novelty gates を含む最小 incorporation certificate を構造検査します。
+[`certificate_schema.py`](https://github.com/kadubon/audit-closed-ai-scientist/blob/main/audit_protocol/certificate_schema.py) structurally validates a minimal incorporation certificate containing Genesis, candidate-set, interface, provenance, data-digest, coherence, safety, integrity, physical, progress, drift, and novelty-gate fields.
 
-これは Appendix の概念に対応する schema-level validation です。署名検証、ハードウェア保管、チャレンジ nonce の完全なライフサイクルを代替するものではありません。
+It is a schema-level validation corresponding to concepts in the appendix. It does not replace signature verification, hardware custody, or a complete challenge-nonce lifecycle.
 
-## 実装されていない重要部分
+## Important parts that are not implemented here
 
-このリポジトリは物理プロトコルの運用システムではありません。少なくとも次は完全実装されていません。
+This repository is not an operational physical protocol. It does not fully implement:
 
-- 現場デバイスの attestation nonce / signature lifecycle
-- hardware-in-the-loop での primary / secondary sentinel 運用
-- `m_ext` と `kappa_t` を含む root-memory erosion 対策の完全な遷移制御
-- 付録レベルの証明書に対する完全な暗号検証 stack
-- Byzantine 多エージェント証拠集約の実験
+- A device-attestation nonce and signature lifecycle in the field.
+- Hardware-in-the-loop operation of primary and secondary sentinels.
+- A complete root-memory-erosion transition controller using `m_ext` and `kappa_t`.
+- The full cryptographic verification stack for appendix-level certificates.
+- Byzantine multi-agent evidence aggregation experiments.
 
-この区別は結果を解釈するときに不可欠です。シミュレーションで分岐ロジックが有効だったことは、任意の物理装置での安全性を実証するものではありません。
+The distinction is essential when reading the results. A simulation result for a branch rule is not a safety demonstration for arbitrary physical equipment.
