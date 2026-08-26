@@ -2,16 +2,25 @@
 
 ## Reproduce a run
 
+For a released version, install the exact package version and record it with the output:
+
+```bash
+python -m pip install "audit-closed-ai-scientist==0.2.0"
+audit-closed-ai-scientist run --profile standard --output results/experiment_results.json
+```
+
+For a source revision, install from the checkout and use the same command:
+
 ```bash
 git clone https://github.com/kadubon/audit-closed-ai-scientist
 cd audit-closed-ai-scientist
-python -m pip install -r requirements.txt
-python run_all_experiments.py --profile standard
-python regenerate_figures.py
+python -m pip install .
+audit-closed-ai-scientist run --profile standard
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-For Conda, use `environment.yml`. With GNU Make-compatible `make`, the repository also provides `make reproduce`, `make benchmark`, `make figures`, and `make test`.
+The legacy `run_all_experiments.py` and `regenerate_figures.py` scripts remain available for source
+workflows. The package CLI is the recommended portable interface.
 
 ## What is recorded
 

@@ -4,8 +4,10 @@
 
 1. Takahashi, K. (2026). *Audit-Closed AI Scientist Protocol: Trustworthy Autonomous Scientific Discovery for Self-Driving Laboratories*. Zenodo. [doi:10.5281/zenodo.18728589](https://doi.org/10.5281/zenodo.18728589)
    - Primary source for the proposed audit closure, transparency logs, typed observable semantics, e-processes, physical provenance, sentinels, drift, and certificates.
-2. Takahashi, K. (2026). *audit-closed-ai-scientist* (v0.1.0). Zenodo. [doi:10.5281/zenodo.18870261](https://doi.org/10.5281/zenodo.18870261)
-   - Software citation for this benchmark implementation.
+2. Takahashi, K. (2026). *audit-closed-ai-scientist* (v0.2.0). GitHub. [Release v0.2.0](https://github.com/kadubon/audit-closed-ai-scientist/releases/tag/v0.2.0)
+   - Current software release for this benchmark implementation.
+3. Takahashi, K. (2026). *audit-closed-ai-scientist* (v0.1.0). Zenodo. [doi:10.5281/zenodo.18870261](https://doi.org/10.5281/zenodo.18870261)
+   - Archived software DOI for v0.1.0; it is not a DOI for v0.2.0.
 
 ## Repository source map
 
@@ -29,4 +31,4 @@
 
 ## How to cite
 
-For claims about the protocol, cite the primary paper. For implementation behavior or reproduced benchmark results, cite the software DOI and the relevant repository commit or release. Machine-readable citation data are available in [`CITATION.cff`](https://github.com/kadubon/audit-closed-ai-scientist/blob/main/CITATION.cff).
+For claims about the protocol, cite the primary paper. For implementation behavior or reproduced benchmark results, cite the relevant repository commit or release. The Zenodo software DOI listed above applies specifically to the archived v0.1.0 release. Machine-readable citation data are available in [`CITATION.cff`](https://github.com/kadubon/audit-closed-ai-scientist/blob/main/CITATION.cff).

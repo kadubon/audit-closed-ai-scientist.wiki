@@ -14,6 +14,20 @@
 | `benchmarks/` | Integrated harness for baseline versus audit-closed comparisons |
 | `tests/` | Fail-closed, tampering, and protocol-extension tests |
 
+## Stable command-line entry point
+
+The distribution provides an OS-independent command instead of requiring callers to invoke repository
+files directly:
+
+```bash
+audit-closed-ai-scientist benchmark --runs 320 --seed 2030 --output results/benchmark.json
+audit-closed-ai-scientist run --profile quick --output results/experiment_results.json
+```
+
+`benchmark` writes the integrated benchmark artifact. `run` executes the full simulation bundle and
+also generates figures. The package includes the `quick` and `standard` configurations, so these
+commands work after a normal `pip install audit-closed-ai-scientist` from any working directory.
+
 ## Minimal integration pattern
 
 You do not need to replace an external AI scientist's hypothesis generator. Instead, place its candidates and evaluations inside an auditable interface.

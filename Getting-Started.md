@@ -6,24 +6,53 @@
 
 It is not primarily a system for building a stronger hypothesis generator. Its focus is whether the decision process stays inspectable when an agent can try many candidates, stop when a result looks significant, or report only favorable outcomes.
 
-## Run the benchmark
+## Install from PyPI
 
-After cloning the repository, use `quick` for a short smoke check and `standard` for the reporting-oriented run.
+The simplest path is the published Python package. It works on Windows, macOS, and Linux with Python
+3.10 or later. No Git checkout, conda environment, or API key is required for the synthetic benchmark.
+
+```bash
+python -m pip install --upgrade audit-closed-ai-scientist
+```
+
+Start with a small integrated run:
+
+```bash
+audit-closed-ai-scientist benchmark --runs 20 --output results/benchmark.json
+```
+
+This confirms that the installation works, but 20 trials are too few for a meaningful comparison of
+systems. For a declared integrated run, use the documented default size and seed:
+
+```bash
+audit-closed-ai-scientist benchmark --runs 320 --seed 2030 --output results/benchmark.json
+```
+
+To run every bundled simulation, use a profile:
+
+```bash
+audit-closed-ai-scientist run --profile quick --output results/experiment_results.json
+audit-closed-ai-scientist run --profile standard --output results/experiment_results.json
+```
+
+`quick` is a practical local reproduction profile. `standard` is the larger reference configuration.
+Both commands write JSON output, and `run` also writes figures to `figures/`. Keep the artifact together
+with the command, package version, seed, profile, and external-agent revision used to create it.
+
+## Run from source
+
+Use a source checkout only when you need to change the implementation or inspect an exact repository
+revision:
 
 ```bash
 git clone https://github.com/kadubon/audit-closed-ai-scientist
 cd audit-closed-ai-scientist
-python -m pip install -r requirements.txt
-python run_all_experiments.py --profile quick
+python -m pip install .
+audit-closed-ai-scientist run --profile quick
 ```
 
-For the standard profile:
-
-```bash
-python run_all_experiments.py --profile standard
-```
-
-The primary output is `results/experiment_results.json`. `result_summary.md` provides a conservative summary, `regenerate_figures.py` regenerates figures, and `python -m unittest discover -s tests -p "test_*.py"` runs the test suite. See [Scope and Reproducibility](Scope-and-Reproducibility) for details.
+`python -m unittest discover -s tests -p "test_*.py"` runs the test suite. See
+[Scope and Reproducibility](Scope-and-Reproducibility) for the output contract and scope limits.
 
 ## Three questions to ask of every result
 

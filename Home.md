@@ -22,7 +22,7 @@ The paper proposes a broader governance protocol for autonomous science. This re
 
 ## Suggested reading order
 
-1. [Getting Started](Getting-Started) - Understand the purpose, run the benchmark, and read its outputs.
+1. [Getting Started](Getting-Started) - Install from PyPI, run the benchmark, and read its outputs.
 2. [Core Model](Core-Model) - Separate logs, commitments, evidence, and acceptance decisions.
 3. [Decision Lifecycle](Decision-Lifecycle) - Follow the logged events in one evaluation epoch.
 4. [Sequential Inference and E-values](Sequential-Inference) - See how optional stopping and many candidates are controlled.
@@ -50,6 +50,7 @@ This flow does not decide that a hypothesis is true. It makes explicit which upd
 
 ## Entry points by audience
 
+- Installing and running the released package: [Getting Started](Getting-Started)
 - Building autonomous research agents: [Implementation and Integration](Implementation-and-Integration)
 - Reviewing the statistical rationale: [Sequential Inference and E-values](Sequential-Inference)
 - Reviewing self-driving-lab safety boundaries: [Physical Measurement and Drift Safeguards](Physical-and-Drift-Safeguards)

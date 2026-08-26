@@ -2,6 +2,7 @@
 
 - [Home](Home)
 - [Getting Started](Getting-Started)
+- [Install and Run from PyPI](Getting-Started#install-from-pypi)
 - [Core Model](Core-Model)
 - [Decision Lifecycle](Decision-Lifecycle)
 
